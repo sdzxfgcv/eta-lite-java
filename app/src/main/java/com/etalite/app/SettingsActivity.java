@@ -29,8 +29,10 @@ public class SettingsActivity extends Activity {
         root.addView(label("Provider"));
         providerSpin = new Spinner(this);
         JSONObject cat = cfg.catalog();
-        JSONArray keys = cat.names();
-        if (keys != null) for (int i=0;i<keys.length();i++) providerIds.add(keys.getString(i));
+        try {
+            JSONArray keys = cat.names();
+            if (keys != null) for (int i=0;i<keys.length();i++) providerIds.add(keys.getString(i));
+        } catch (Exception e) {}
         providerSpin.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, providerIds));
         providerSpin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { loadModels(providerIds.get(pos)); }
