@@ -2,20 +2,26 @@ package com.etalite.app;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 
-/** 设置界面：Provider / 模型 / API Key / 协议 / 技能开关，全部原生控件。 */
+/** 设置界面：Provider / 模型 / API Key / 协议 / 技能开关，全部原生控件。
+ *  模型目录运行时从 models.dev 拉取，支持一键刷新。 */
 public class SettingsActivity extends Activity {
     private ConfigStore cfg;
     private Spinner providerSpin, modelSpin;
-    private EditText baseUrl, apiKey, modelCustom;
+    private EditText baseUrl, apiKey, modelCustom, protoField;
     private CheckBox skills;
+    private TextView catalogInfo;
+    private Button refreshBtn;
     private final ArrayList<String> providerIds = new ArrayList<>();
     private final ArrayList<String> modelIds = new ArrayList<>();
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -24,18 +30,32 @@ public class SettingsActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(24, 24, 24, 24);
-        int w = -1, h = -2;
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root, new ScrollView.LayoutParams(-1, -2));
+        setContentView(scroll);
 
-        root.addView(label("Provider"));
+        // 目录状态 + 刷新按钮
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        catalogInfo = new TextView(this);
+        catalogInfo.setTextSize(12);
+        catalogInfo.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        refreshBtn = new Button(this);
+        refreshBtn.setText("刷新模型列表");
+        refreshBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        refreshBtn.setOnClickListener(v -> refreshCatalog());
+        topBar.addView(catalogInfo);
+        topBar.addView(refreshBtn);
+        root.addView(topBar);
+        updateCatalogInfo("已加载");
+
+        root.addView(label("Provider（动态目录）"));
         providerSpin = new Spinner(this);
-        JSONObject cat = cfg.catalog();
-        try {
-            JSONArray keys = cat.names();
-            if (keys != null) for (int i=0;i<keys.length();i++) providerIds.add(keys.getString(i));
-        } catch (Exception e) {}
         providerSpin.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, providerIds));
         providerSpin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { loadModels(providerIds.get(pos)); }
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) {
+                if (pos < providerIds.size()) loadModels(providerIds.get(pos));
+            }
             public void onNothingSelected(AdapterView<?> p) {}
         });
         root.addView(providerSpin);
@@ -53,7 +73,7 @@ public class SettingsActivity extends Activity {
         apiKey = new EditText(this); apiKey.setHint("sk-..."); apiKey.setText(cfg.getApiKey());
         root.addView(apiKey);
 
-        root.addView(label("协议（openai / anthropic / gemini）"));
+        root.addView(label("协议（openai / anthropic / gemini，选 Provider 自动推断）"));
         protoField = new EditText(this); protoField.setText(cfg.getProtocol());
         root.addView(protoField);
 
@@ -66,7 +86,8 @@ public class SettingsActivity extends Activity {
 
         Button save = new Button(this); save.setText("保存");
         save.setOnClickListener(v -> {
-            cfg.setProvider(providerIds.get(providerSpin.getSelectedItemPosition()));
+            if (!providerIds.isEmpty())
+                cfg.setProvider(providerIds.get(providerSpin.getSelectedItemPosition()));
             cfg.setBaseUrl(baseUrl.getText().toString().trim());
             cfg.setApiKey(apiKey.getText().toString().trim());
             cfg.setProtocol(protoField.getText().toString().trim().toLowerCase());
@@ -78,32 +99,81 @@ public class SettingsActivity extends Activity {
             finish();
         });
         root.addView(save);
-        setContentView(root);
 
-        int idx = providerIds.indexOf(cfg.getProvider());
-        if (idx>=0) providerSpin.setSelection(idx); else loadModels(providerIds.isEmpty()?"":providerIds.get(0));
+        fillProviders();
     }
 
-    private TextView label(String s) { TextView t=new TextView(this); t.setText(s); t.setPadding(0,16,0,4); return t; }
+    private TextView label(String s) {
+        TextView t = new TextView(this); t.setText(s); t.setPadding(0,16,0,4); return t;
+    }
+
+    private void updateCatalogInfo(String suffix) {
+        int pc = 0, mc = 0;
+        try {
+            JSONObject cat = cfg.catalog();
+            pc = cat.length();
+            for (int i = 0; i < cat.length(); i++) {
+                JSONArray ms = cat.names();
+                if (ms != null) mc += cat.getJSONObject(ms.getString(i)).optJSONArray("models").length();
+            }
+        } catch (Throwable ignored) {}
+        catalogInfo.setText("目录: " + pc + " provider / " + mc + " 模型 · " + suffix);
+    }
+
+    private void fillProviders() {
+        providerIds.clear();
+        try {
+            JSONArray keys = cfg.catalog().names();
+            if (keys != null) {
+                java.util.List<String> sorted = new ArrayList<>();
+                for (int i=0;i<keys.length();i++) sorted.add(keys.getString(i));
+                java.util.Collections.sort(sorted);
+                providerIds.addAll(sorted);
+            }
+        } catch (Throwable ignored) {}
+        providerSpin.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, providerIds));
+        int idx = providerIds.indexOf(cfg.getProvider());
+        if (idx >= 0) providerSpin.setSelection(idx);
+        if (!providerIds.isEmpty()) loadModels(providerIds.get(providerSpin.getSelectedItemPosition()));
+    }
 
     private void loadModels(String pid) {
         modelIds.clear();
         try {
             JSONObject p = cfg.catalog().getJSONObject(pid);
-            String api = p.optString("api",""); String npm = p.optString("npm","");
+            String api = p.optString("api", "");
+            String proto = p.optString("protocol", "openai");
             if (!api.isEmpty() && baseUrl != null) baseUrl.setText(api.replace("${CLOUDFLARE_ACCOUNT_ID}","xxxx"));
-            if (npm.contains("anthropic")) protoFix("anthropic");
-            else if (npm.contains("gemini") || "google".equals(pid)) protoFix("gemini");
-            else protoFix("openai");
-            JSONArray ms = p.getJSONArray("models");
-            for (int i=0;i<ms.length();i++) modelIds.add(ms.getJSONObject(i).optString("id"));
-        } catch (Exception e) {}
-        if (modelSpin!=null) {
-            android.widget.ArrayAdapter<String> a = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, modelIds);
-            modelSpin.setAdapter(a);
+            if (protoField != null) protoField.setText(proto);
+            JSONArray ms = p.optJSONArray("models");
+            if (ms != null) for (int i=0;i<ms.length();i++) modelIds.add(ms.getJSONObject(i).optString("id"));
+        } catch (Throwable ignored) {}
+        if (modelSpin != null) {
+            modelSpin.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, modelIds));
             int mi = modelIds.indexOf(cfg.getModel()); if (mi>=0) modelSpin.setSelection(mi);
         }
     }
-    private EditText protoField;
-    private void protoFix(String v) { if (protoField != null) protoField.setText(v); }
+
+    private void refreshCatalog() {
+        refreshBtn.setEnabled(false);
+        catalogInfo.setText("正在拉取 models.dev/api.json …");
+        new CatalogLoader(this).refresh(new CatalogLoader.Callback() {
+            @Override public void onLoaded(JSONObject raw, String source) {
+                ui.post(() -> {
+                    cfg.setCatalog(CatalogLoader.simplify(raw));
+                    fillProviders();
+                    updateCatalogInfo(source);
+                    refreshBtn.setEnabled(true);
+                    Toast.makeText(SettingsActivity.this, "模型列表已更新", Toast.LENGTH_SHORT).show();
+                });
+            }
+            @Override public void onError(String msg) {
+                ui.post(() -> {
+                    updateCatalogInfo("刷新失败");
+                    refreshBtn.setEnabled(true);
+                    Toast.makeText(SettingsActivity.this, msg, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
 }
