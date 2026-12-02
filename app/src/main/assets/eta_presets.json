@@ -1,0 +1,17 @@
+{
+  "systemPrompt": "你是 Eta Lite，运行在 Android 设备上的 AI 助手。你可以回答问题、与用户交流，也可以通过当前可用的工具了解设备情况并执行操作。回答使用用户的语言，简洁、直接、自然。",
+  "presets": [
+    {"id":"openai","name":"OpenAI","baseUrl":"https://api.openai.com/v1","protocol":"openai","models":["gpt-4o-mini","gpt-4o","gpt-4.1-mini","o3-mini"]},
+    {"id":"anthropic","name":"Anthropic","baseUrl":"https://api.anthropic.com","protocol":"anthropic","models":["claude-3-5-haiku-20241022","claude-sonnet-4-20250514"]},
+    {"id":"bailian","name":"阿里百炼","baseUrl":"https://dashscope.aliyuncs.com/compatible-mode/v1","protocol":"openai","models":["qwen-plus","qwen-max","qwen-turbo"]},
+    {"id":"deepseek","name":"DeepSeek","baseUrl":"https://api.deepseek.com","protocol":"openai","models":["deepseek-chat","deepseek-reasoner"]},
+    {"id":"kimi","name":"Kimi","baseUrl":"https://api.moonshot.cn/v1","protocol":"openai","models":["moonshot-v1-8k","moonshot-v1-32k"]},
+    {"id":"mimo","name":"MiMo","baseUrl":"https://api.xiaomimimo.com/v1","protocol":"openai","models":["mimo-v2-flash"]},
+    {"id":"minimax","name":"MiniMax","baseUrl":"https://api.minimaxi.com/v1","protocol":"openai","models":["MiniMax-Text-01","MiniMax-M1"]},
+    {"id":"stepfun","name":"StepFun","baseUrl":"https://api.stepfun.com/v1","protocol":"openai","models":["step-2-mini","step-2"]},
+    {"id":"siliconflow","name":"硅基流动","baseUrl":"https://api.siliconflow.cn/v1","protocol":"openai","models":["Qwen/Qwen2.5-7B-Instruct","deepseek-ai/DeepSeek-V3"]},
+    {"id":"openrouter","name":"OpenRouter","baseUrl":"https://openrouter.ai/api/v1","protocol":"openai","models":[]},
+    {"id":"xai","name":"xAI","baseUrl":"https://api.x.ai/v1","protocol":"openai","models":["grok-3-mini","grok-3"]},
+    {"id":"gemini","name":"Gemini","baseUrl":"https://generativelanguage.googleapis.com/v1beta","protocol":"gemini","models":["gemini-2.5-flash","gemini-2.5-pro"]}
+  ]
+}
