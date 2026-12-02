@@ -1,31 +1,32 @@
-# Eta Lite (最小版)
+# Eta Lite v0.2（动态模型目录）
 
-从 Eta 项目提炼的"配置 + 简陋框架"最小实现：零第三方依赖，纯 Java + Android 原生控件，HttpURLConnection + org.json。R8 混淆 + 资源缩减已开启。
+零第三方依赖，纯 Java + Android 原生控件，HttpURLConnection + org.json，R8 + 资源缩减。
+
+## v0.2 新特性：运行时动态拉取模型列表
+
+不再依赖预打包的静态目录。启动时从 `https://models.dev/api.json` 拉取（gzip 传输约 695 KB），解析后按 npm 包自动推断协议（openai / anthropic / gemini）。
+
+- **数据源**：models.dev/api.json（实测 326 provider / 9793 模型，11 月版本为 223/8173，说明实时更新有效）
+- **缓存**：磁盘缓存 24 小时，离线可用
+- **降级**：网络失败时用内置 `catalog_fallback.json`（18 provider / 794 模型）
+- **手动刷新**：设置页「刷新模型列表」按钮强制拉取
+- **状态显示**：设置页顶部显示当前目录的 provider / 模型数量与来源
 
 ## 功能
 
-- 多 Provider 聊天：OpenAI Chat Completions / Anthropic Messages / Gemini generateContent 三种协议
-- SSE 流式输出（逐字显示）
-- 模型目录：从 models.dev 提取 18 个主流 provider / 794 个模型，随 APK 打包
-- 本地工具调用：get_current_time / calculate / save_note / recall_notes
-- Skills 提示词注入：内置 skill-creator 文本注入 system prompt
-- 设置页：Provider / 模型下拉、Base URL、API Key、协议切换、Skills 开关
+- 三协议流式聊天（OpenAI / Anthropic / Gemini SSE）
+- 模型目录下拉（326 provider，协议自动推断，Base URL 自动填）
+- 4 个本地工具（时间/计算/笔记存取）
+- Skills 提示词注入
 
-## 不含（这些是 Eta 的系统级能力，配置无法复刻）
+## 不含
 
-Xposed hook、电源键路由、无障碍 GUI 自动化、Root shell、PRoot Linux、后台虚拟显示、个人数据 API（短信/相册/健康）、MCP 远程工具、定时任务、角色卡。
-
-## 使用
-
-1. 安装 APK（debug 签名）
-2. 打开 → 设置 → 选 Provider（如 openai / deepseek / openrouter），填 Base URL 与 API Key，选模型，选协议
-3. 返回主界面对话
-
-## 构建
-
-GitHub Actions: `sdzxfgcv/eta-lite-java`，workflow 自动构建 release（unsigned）与 debug（signed）两个 APK。
+Xposed hook、GUI 自动化、Root shell、PRoot、个人数据 API、MCP、定时任务、角色卡。
 
 ## 体积
 
-- debug APK（含签名）：约 41 KB
-- release unsigned APK：约 29 KB
+debug APK（含签名）约 45 KB；release unsigned 约 32 KB。模型数据不在包内，随用随取。
+
+## 仓库与构建
+
+`github.com/sdzxfgcv/eta-lite-java`，GitHub Actions 自动构建双 APK。
