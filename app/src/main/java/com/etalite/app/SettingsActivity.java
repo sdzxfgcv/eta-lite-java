@@ -21,6 +21,7 @@ public class SettingsActivity extends Activity {
     private Button refreshBtn;
     private final ArrayList<String> providerIds = new ArrayList<>();
     private final ArrayList<String> modelIds = new ArrayList<>();
+    private final ArrayList<String> presetIds = new ArrayList<>();
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -48,6 +49,22 @@ public class SettingsActivity extends Activity {
         topBar.addView(refreshBtn);
         root.addView(topBar);
         updateCatalogInfo("已加载");
+
+        // Eta 内置预设（来自 Eta 的 BuiltinProviders 配置，12 家国内+海外服务）
+        root.addView(label("Eta 内置预设（一键填入 URL/协议/模型）"));
+        Spinner presetSpin = new Spinner(this);
+        presetIds.clear();
+        try {
+            JSONArray ps = cfg.presets().getJSONArray("presets");
+            for (int i = 0; i < ps.length(); i++)
+                presetIds.add(ps.getJSONObject(i).optString("name") + " (" + ps.getJSONObject(i).optString("id") + ")");
+        } catch (Throwable ignored) {}
+        presetSpin.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, presetIds));
+        presetSpin.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> p, View v, int pos, long id) { applyPreset(pos); }
+            public void onNothingSelected(AdapterView<?> p) {}
+        });
+        root.addView(presetSpin);
 
         root.addView(label("Provider（动态目录）"));
         providerSpin = new Spinner(this);
@@ -118,6 +135,18 @@ public class SettingsActivity extends Activity {
             }
         } catch (Throwable ignored) {}
         catalogInfo.setText("目录: " + pc + " provider / " + mc + " 模型 · " + suffix);
+    }
+
+    private void applyPreset(int pos) {
+        if (pos < 0 || pos >= presetIds.size()) return;
+        try {
+            JSONObject pr = cfg.presets().getJSONArray("presets").getJSONObject(pos);
+            baseUrl.setText(pr.optString("baseUrl"));
+            protoField.setText(pr.optString("protocol"));
+            JSONArray ms = pr.optJSONArray("models");
+            if (ms != null && ms.length() > 0 && modelCustom != null)
+                modelCustom.setHint("推荐: " + ms.getString(0));
+        } catch (Throwable ignored) {}
     }
 
     private void fillProviders() {
