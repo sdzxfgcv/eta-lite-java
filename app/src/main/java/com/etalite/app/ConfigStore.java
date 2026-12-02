@@ -19,9 +19,7 @@ final class ConfigStore {
 
     ConfigStore(Context ctx) {
         sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-        try {
-            catalog = new JSONObject(readAsset(ctx, "catalog.json"));
-        } catch (Exception e) { catalog = new JSONObject(); }
+        catalog = CatalogLoader.simplify(new CatalogLoader(ctx).load());
         loadSkills(ctx);
     }
 
@@ -64,6 +62,7 @@ final class ConfigStore {
     void setSkills(boolean v) { sp.edit().putBoolean("skills", v).apply(); }
 
     JSONObject catalog() { return catalog; }
+    void setCatalog(JSONObject c) { this.catalog = c; }
     List<String> skillNames() { return skillNames; }
     List<String> skillBodies() { return skillBodies; }
 }
