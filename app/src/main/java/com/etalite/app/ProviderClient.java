@@ -34,9 +34,9 @@ final class ProviderClient {
         } catch (Exception e) { cb.onError(e.toString()); }
     }
 
-    /** 构造系统提示（含启用的 skills 正文） */
+    /** 构造系统提示（Eta 内置提示词 + 启用的 skills 正文） */
     private String systemPrompt() {
-        StringBuilder sb = new StringBuilder("You are a helpful assistant on Android.");
+        StringBuilder sb = new StringBuilder(cfg.systemPrompt());
         if (cfg.skillsEnabled()) {
             for (String s : cfg.skillBodies()) { sb.append("\n\n").append(s.length() > 3000 ? s.substring(0,3000) : s); }
         }
