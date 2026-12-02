@@ -14,12 +14,18 @@ final class ConfigStore {
     private static final String PREF = "etalite";
     private final SharedPreferences sp;
     private JSONObject catalog;
+    private JSONObject presets;
     private final List<String> skillNames = new ArrayList<>();
     private final List<String> skillBodies = new ArrayList<>();
+    private String systemPrompt = "You are a helpful assistant on Android.";
 
     ConfigStore(Context ctx) {
         sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         catalog = CatalogLoader.simplify(new CatalogLoader(ctx).load());
+        try {
+            presets = new JSONObject(readAsset(ctx, "eta_presets.json"));
+            systemPrompt = presets.optString("systemPrompt", systemPrompt);
+        } catch (Exception e) { presets = new JSONObject(); }
         loadSkills(ctx);
     }
 
@@ -63,6 +69,8 @@ final class ConfigStore {
 
     JSONObject catalog() { return catalog; }
     void setCatalog(JSONObject c) { this.catalog = c; }
+    JSONObject presets() { return presets; }
+    String systemPrompt() { return systemPrompt; }
     List<String> skillNames() { return skillNames; }
     List<String> skillBodies() { return skillBodies; }
 }
